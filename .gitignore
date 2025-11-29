@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+agent/pr_cache.json
+.DS_Store
+.idea/
+.vscode/
+*.log
+
