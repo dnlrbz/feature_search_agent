@@ -1,0 +1,107 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: dnlrbz/feature_search_agent
+    source: https://github.com/dnlrbz/feature_search_agent
+    branch: master
+    commit: "2492f996"
+    scope: [agent/agent.py, agent/search_tool.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:43:20Z'
+    url: https://a2as.org/certified/agents/dnlrbz/feature_search_agent
+  signatures:
+    digest: sha256:ndnYbMwg1CbsbQkXwljE95aUVeYm_y9b-OOfHeYMvPQ
+    key: ed25519:BnSi_bxuFeDAzQJsGszilGWehl51vulp8JGcMMqDHEU
+    sig: ed25519:Yt6LhYojypep4j-vr88grBYaLrz8H2mfrRFj-zeeSpFAXXq_v7K3zeRbwEEf6WuXjHmfhN5NuO6hJh888T-gDg
+
+agents:
+  root_agent:
+    type: instance
+    models: [gemini-2.0-flash]
+    tools: [search_github_repository]
+    params:
+      name: feature_search_agent
+      description: Agent that scans Angular's GitHub pull request listing for recent features.
+      instruction: ['You fetch the Angular GitHub pull request listing filtered by featuresand return the open PR titles,
+          URLs, and the first comment-body description for each in a markdown conveniently readable format. Include full URLs
+          of the PRs.make sure to only return the PRs that are feature PRs and in the description be sure to include only
+          the information provided by the tool.']
+
+models:
+  gemini-2.0-flash:
+    type: literal
+    agents: [root_agent]
+
+tools:
+  search_github_repository:
+    type: function
+    agents: [root_agent]
+    params:
+      description: Fetch the GitHub PR listing page and return descriptive feature PR data.
+
+imports:
+  Agent: google.adk.agents.Agent
+  agent: agent
+  BeautifulSoup: bs4.BeautifulSoup
+  DEFAULT_GITHUB_PR_LIST_URL: config.DEFAULT_GITHUB_PR_LIST_URL
+  Dict: typing.Dict
+  fetch_html: github_fetch.fetch_html
+  fetch_pull_request_description: github_fetch.fetch_pull_request_description
+  json: json
+  List: typing.List
+  load_pr_cache: cache.load_pr_cache
+  logging: logging
+  Optional: typing.Optional
+  Path: pathlib.Path
+  PR_CACHE_PATH: config.PR_CACHE_PATH
+  REQUEST_HEADERS: config.REQUEST_HEADERS
+  REQUEST_TIMEOUT: config.REQUEST_TIMEOUT
+  requests: requests
+  search_github_repository: search_tool.search_github_repository
+  Set: typing.Set
+  write_pr_cache: cache.write_pr_cache
+
+functions:
+  fetch_html:
+    type: sync
+    module: agent.github_fetch
+    args: [url]
+    params:
+      returns: str
+  fetch_pull_request_description:
+    type: sync
+    module: agent.github_fetch
+    args: [pr_url]
+    params:
+      returns: Optional[str]
+  load_pr_cache:
+    type: sync
+    module: agent.cache
+    params:
+      returns: Dict
+  search_github_repository:
+    type: sync
+    module: agent.search_tool
+    args: [github_pr_list_url]
+    params:
+      returns: List[Dict]
+  write_pr_cache:
+    type: sync
+    module: agent.cache
+    args: [cache]
+    params:
+      returns: None
+
+files:
+  cache_file:
+    type: variable
+    actions: [read]
+    params:
+      caller: [json.load]
+  PR_CACHE_PATH:
+    type: literal
+    actions: [read, write]
+    params:
+      caller: [Path.with_name(pr_cache.json), PR_CACHE_PATH.parent.mkdir]
